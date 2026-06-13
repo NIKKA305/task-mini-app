@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Task Mini App</title>
+<style>
+  :root{
+    --bg:#0f1117;
+    --panel:#161922;
+    --panel2:#1d2230;
+    --accent:#ffb454;
+    --accent2:#5ee6c8;
+    --text:#eef0f5;
+    --muted:#8a90a3;
+    --green:#5ee6a0;
+    --red:#ff6b6b;
+    --border:#2a2f3e;
+    --font-display:'Poppins',sans-serif;
+    --font-body:'Inter',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family:var(--font-body);
+    background:var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&family=Inter:wght@400;500;600&display=swap');
+
+  .app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;}
+
+  /* TOP BAR */
+  .topbar{
+    padding:18px 20px;
+    display:flex;align-items:center;justify-content:space-between;
+    border-bottom:1px solid var(--border);
+    position:sticky;top:0;background:var(--bg);z-index:10;
+  }
+  .brand{font-family:var(--font-display);font-weight:700;font-size:18px;letter-spacing:.5px;}
+  .brand span{color:var(--accent);}
+  .offline-banner{
+    background:#3a2330;color:var(--red);text-align:center;padding:10px;font-size:13px;font-weight:600;
+    display:none;
+  }
+  .offline-banner.show{display:block;}
+
+  /* SCREENS */
+  .screen{display:none;flex:1;flex-direction:column;padding:20px;animation:fade .25s ease;}
+  .screen.active{display:flex;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+  /* LOGIN */
+  .login-wrap{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;}
+  .login-title{font-family:var(--font-display);font-size:26px;font-weight:700;text-align:center;}
+  .login-sub{color:var(--muted);text-align:center;font-size:13px;margin-bottom:10px;}
+  input,select{
+    background:var(--panel2);border:1px solid var(--border);color:var(--text);
+    padding:14px 16px;border-radius:12px;font-size:15px;width:100%;outline:none;
+    font-family:var(--font-body);
+  }
+  input:focus,select:focus{border-color:var(--accent);}
+  input::placeholder{color:var(--muted);}
+  .btn{
+    background:var(--accent);color:#1a1208;border:none;padding:14px 16px;border-radius:12px;
+    font-weight:600;font-size:15px;cursor:pointer;width:100%;font-family:var(--font-body);
+    transition:transform .1s ease, opacity .15s ease;
+  }
+  .btn:active{transform:scale(.98);}
+  .btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--border);}
+  .btn.danger{background:var(--red);color:#fff;}
+  .btn.small{padding:9px 14px;font-size:13px;width:auto;}
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+  .error-text{color:var(--red);font-size:13px;text-align:center;min-height:18px;}
+
+  /* CARD */
+  .card{
+    background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:14px;
+  }
+  .card-title{font-family:var(--font-display);font-weight:700;font-size:15px;margin-bottom:4px;}
+  .muted{color:var(--muted);font-size:13px;}
+
+  /* PROFILE HEADER */
+  .profile-card{
+    background:linear-gradient(135deg,var(--panel2), var(--panel));
+    border:1px solid var(--border);border-radius:18px;padding:22px;margin-bottom:16px;
+    position:relative;overflow:hidden;
+  }
+  .profile-card::after{
+    content:'';position:absolute;right:-40px;top:-40px;width:140px;height:140px;
+    background:radial-gradient(circle, rgba(255,180,84,.18), transparent 70%);
+  }
+  .profile-username{font-family:var(--font-display);font-size:20px;font-weight:700;}
+  .profile-role{color:var(--accent2);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;margin-top:2px;}
+  .balance-row{display:flex;align-items:baseline;gap:8px;margin-top:16px;}
+  .balance-amount{font-family:var(--font-display);font-size:32px;font-weight:700;color:var(--green);}
+  .balance-label{color:var(--muted);font-size:12px;}
+
+  /* NAV TABS */
+  .tabbar{
+    display:flex;border-top:1px solid var(--border);background:var(--bg);
+    position:sticky;bottom:0;
+  }
+  .tab{
+    flex:1;text-align:center;padding:12px 4px;font-size:11px;color:var(--muted);
+    cursor:pointer;font-weight:600;border-top:2px solid transparent;
+  }
+  .tab.active{color:var(--accent);border-top-color:var(--accent);}
+  .tab-icon{font-size:18px;display:block;margin-bottom:2px;}
+
+  /* TASK LIST */
+  .task-item{
+    background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:10px;
+    display:flex;justify-content:space-between;align-items:center;gap:10px;
+  }
+  .task-info{flex:1;}
+  .task-name{font-weight:600;font-size:14px;}
+  .task-meta{font-size:12px;color:var(--muted);margin-top:2px;}
+  .badge{
+    font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;text-transform:uppercase;letter-spacing:.5px;
+  }
+  .badge.pending{background:rgba(255,180,84,.15);color:var(--accent);}
+  .badge.approved{background:rgba(94,230,160,.15);color:var(--green);}
+  .badge.rejected{background:rgba(255,107,107,.15);color:var(--red);}
+
+  /* SECTION HEADER */
+  .section-title{font-family:var(--font-display);font-weight:700;font-size:16px;margin:6px 0 12px;}
+  .empty-state{text-align:center;color:var(--muted);padding:40px 10px;font-size:13px;}
+
+  /* NOTIFICATION */
+  .notif-dot{
+    position:absolute;top:8px;right:8px;width:9px;height:9px;background:var(--red);border-radius:50%;
+    border:2px solid var(--bg);
+  }
+  .tab-wrap{position:relative;}
+
+  .notif-toast{
+    position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-100px);
+    background:var(--panel2);border:1px solid var(--accent);color:var(--text);
+    padding:14px 18px;border-radius:14px;font-size:13px;z-index:999;max-width:90%;
+    box-shadow:0 10px 30px rgba(0,0,0,.4);transition:transform .35s ease;
+    display:flex;align-items:center;gap:10px;
+  }
+  .notif-toast.show{transform:translateX(-50%) translateY(0);}
+  .notif-toast .icon{font-size:18px;}
+
+  /* ADMIN */
+  .admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+  .admin-stat{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px;text-align:center;}
+  .admin-stat .num{font-family:var(--font-display);font-size:22px;font-weight:700;}
+  .admin-stat .lab{font-size:11px;color:var(--muted);margin-top:2px;}
+
+  .row{display:flex;gap:8px;}
+  .row > *{flex:1;}
+
+  .switch-row{
+    display:flex;justify-content:space-between;align-items:center;
+    background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:10px;
+  }
+  .switch{
+    position:relative;width:46px;height:26px;background:var(--panel2);border-radius:999px;cursor:pointer;
+    border:1px solid var(--border);transition:background .2s;
+  }
+  .switch.on{background:var(--green);}
+  .switch::after{
+    content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;background:#fff;border-radius:50%;
+    transition:left .2s;
+  }
+  .switch.on::after{left:22px;}
+
+  .user-row{
+    background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:8px;
+    display:flex;justify-content:space-between;align-items:center;gap:8px;
+  }
+  .user-row .meta{font-size:12px;color:var(--muted);}
+
+  textarea{
+    background:var(--panel2);border:1px solid var(--border);color:var(--text);
+    padding:14px;border-radius:12px;font-size:14px;width:100%;outline:none;resize:vertical;
+    font-family:var(--font-body);min-height:90px;
+  }
+  textarea:focus{border-color:var(--accent);}
+
+  .back-link{color:var(--accent2);font-size:13px;cursor:pointer;margin-bottom:10px;display:inline-block;}
+  .field-label{font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600;}
+  .field{margin-bottom:14px;}
+
+  .rules-text{font-size:13px;line-height:1.7;color:var(--text);white-space:pre-wrap;}
+  .pill-tabs{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto;}
+  .pill{
+    padding:8px 14px;border-radius:999px;background:var(--panel2);color:var(--muted);font-size:12px;font-weight:600;
+    cursor:pointer;border:1px solid var(--border);white-space:nowrap;
+  }
+  .pill.active{background:var(--accent);color:#1a1208;border-color:var(--accent);}
+
+  /* LANGUAGE TOGGLE */
+  .lang-toggle{
+    display:flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--border);
+    border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;color:var(--text);
+  }
+
+  /* STATUS PILLS UNDER PROFILE */
+  .status-row{display:flex;gap:8px;margin-top:14px;}
+  .status-pill{
+    flex:1;background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;
+    text-align:center;font-size:11px;
+  }
+  .status-pill .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;}
+  .status-pill .dot.green{background:var(--green);}
+  .status-pill .dot.red{background:var(--red);}
+  .status-pill .lab2{display:block;margin-top:2px;font-weight:700;font-size:12px;}
+
+  /* TASK CTA BUTTON */
+  .task-cta{
+    background:linear-gradient(135deg, var(--accent), #ff9d3d);color:#1a1208;border:none;
+    padding:16px;border-radius:14px;font-weight:700;font-size:15px;cursor:pointer;width:100%;
+    display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:14px;
+    font-family:var(--font-body);box-shadow:0 6px 18px rgba(255,180,84,.25);
+  }
+  .task-cta:active{transform:scale(.98);}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="offline-banner" id="offlineBanner">⚠ Mini App temporarily offline — admin maintenance</div>
+
+  <!-- ===== LOGIN SCREEN ===== -->
+  <div class="screen active" id="screen-login">
+    <div style="display:flex;justify-content:flex-end;padding-top:6px;">
+      <div class="lang-toggle" onclick="toggleLanguage()">🌐 <span id="langLabel">EN</span></div>
+    </div>
+    <div class="login-wrap">
+      <div class="login-title">Task<span style="color:var(--accent)">Hub</span></div>
+      <div class="login-sub" data-i18n="loginSub">Username ekak danna login wenna</div>
+      <div class="field">
+        <input type="text" id="loginUsername" data-i18n-ph="usernamePh" placeholder="Username">
+      </div>
+      <div class="field">
+        <input type="password" id="loginPassword" data-i18n-ph="passwordPh" placeholder="Password" autocomplete="off">
+      </div>
+      <div class="error-text" id="loginError"></div>
+      <button class="btn" data-i18n="loginBtn" onclick="handleLogin()">Login</button>
+      <button class="btn secondary" data-i18n="registerLink" onclick="showScreen('register')">Account ekak hadanna (Register)</button>
+      <div class="muted" style="text-align:center;margin-top:6px;" data-i18n="adminHint">Admin login → username: <b>admin</b></div>
+    </div>
+  </div>
+
+  <!-- ===== REGISTER SCREEN ===== -->
+  <div class="screen" id="screen-register">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;">
+      <span class="back-link" data-i18n="backToLogin" onclick="showScreen('login')">&larr; Login ekata yanna</span>
+      <div class="lang-toggle" onclick="toggleLanguage()">🌐 <span class="langLabel2">EN</span></div>
+    </div>
+    <div class="login-title" style="margin-bottom:18px;" data-i18n="registerTitle">Account Hadanna</div>
+    <div class="field">
+      <div class="field-label" data-i18n="usernameLabel">Username</div>
+      <input type="text" id="regUsername" data-i18n-ph="usernamePh2" placeholder="Username ekak danna">
+    </div>
+    <div class="field">
+      <div class="field-label" data-i18n="passwordLabel">Password</div>
+      <input type="password" id="regPassword" data-i18n-ph="passwordPh2" placeholder="Password ekak danna">
+    </div>
+    <div class="error-text" id="regError"></div>
+    <button class="btn" data-i18n="registerBtn" onclick="handleRegister()">Account Hadanna</button>
+  </div>
+
+  <!-- ===== HOME SCREEN (USER) ===== -->
+  <div class="screen" id="screen-home">
+    <div class="topbar">
+      <div class="brand">Task<span>Hub</span></div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <div class="lang-toggle" onclick="toggleLanguage()">🌐 <span class="langLabel2">EN</span></div>
+        <button class="btn small secondary" data-i18n="logoutBtn" onclick="logout()">Logout</button>
+      </div>
+    </div>
+    <div class="screen-content" style="padding:18px 18px 0 18px;flex:1;overflow-y:auto;">
+      <div class="profile-card">
+        <div class="profile-username" id="homeUsername">-</div>
+        <div class="profile-role">User Panel</div>
+        <div class="balance-row">
+          <div class="balance-amount" id="homeBalance">Rs 0</div>
+          <div class="balance-label" data-i18n="balanceRow">Current Balance</div>
+        </div>
+        <div class="status-row">
+          <div class="status-pill">
+            <span class="dot" id="appStatusDot"></span><span data-i18n="appStatusRow">App Status</span>
+            <span class="lab2" id="appStatusText">-</span>
+          </div>
+          <div class="status-pill">
+            <span class="dot" id="adminChatStatusDot"></span><span data-i18n="adminChatRow">Admin Chat</span>
+            <span class="lab2" id="adminChatStatusText">-</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="home-tab-content"></div>
+    </div>
+
+    <div class="tabbar">
+      <div class="tab active tab-wrap" data-tab="profile" onclick="switchUserTab('profile')">
+        <span class="tab-icon">👤</span><span data-i18n="tabProfile">Profile</span>
+      </div>
+      <div class="tab tab-wrap" data-tab="tasks" onclick="switchUserTab('tasks')">
+        <span class="tab-icon">📋</span><span data-i18n="tabTasks">Tasks</span>
+        <span class="notif-dot" id="taskNotifDot" style="display:none;"></span>
+      </div>
+      <div class="tab tab-wrap" data-tab="approved" onclick="switchUserTab('approved')">
+        <span class="tab-icon">✅</span><span data-i18n="tabApproved">Approved</span>
+      </div>
+      <div class="tab tab-wrap" data-tab="rejected" onclick="switchUserTab('rejected')">
+        <span class="tab-icon">❌</span><span data-i18n="tabRejected">Rejected</span>
+      </div>
+      <div class="tab tab-wrap" data-tab="withdraw" onclick="switchUserTab('withdraw')">
+        <span class="tab-icon">💸</span><span data-i18n="tabWithdraw">Withdraw</span>
+      </div>
+      <div class="tab tab-wrap" data-tab="rules" onclick="switchUserTab('rules')">
+        <span class="tab-icon">📜</span><span data-i18n="tabRules">Rules</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ADMIN SCREEN ===== -->
+  <div class="screen" id="screen-admin">
+    <div class="topbar">
+      <div class="brand">Admin<span>Panel</span></div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <div class="lang-toggle" onclick="toggleLanguage()">🌐 <span class="langLabel2">EN</span></div>
+        <button class="btn small secondary" data-i18n="logoutBtn" onclick="logout()">Logout</button>
+      </div>
+    </div>
+    <div class="screen-content" style="padding:18px;flex:1;overflow-y:auto;">
+      <div id="admin-tab-content"></div>
+    </div>
+    <div class="tabbar">
+      <div class="tab active" data-tab="overview" onclick="switchAdminTab('overview')">
+        <span class="tab-icon">📊</span><span data-i18n="adminTabOverview">Overview</span>
+      </div>
+      <div class="tab" data-tab="tasks" onclick="switchAdminTab('tasks')">
+        <span class="tab-icon">📋</span><span data-i18n="tabTasks">Tasks</span>
+      </div>
+      <div class="tab" data-tab="users" onclick="switchAdminTab('users')">
+        <span class="tab-icon">👥</span><span data-i18n="adminTabUsers">Users</span>
+      </div>
+      <div class="tab" data-tab="withdrawals" onclick="switchAdminTab('withdrawals')">
+        <span class="tab-icon">💰</span><span data-i18n="tabWithdraw">Withdraw</span>
+      </div>
+      <div class="tab" data-tab="rules" onclick="switchAdminTab('rules')">
+        <span class="tab-icon">📜</span><span data-i18n="tabRules">Rules</span>
+      </div>
+      <div class="tab" data-tab="settings" onclick="switchAdminTab('settings')">
+        <span class="tab-icon">⚙️</span><span data-i18n="adminTabSettings">Settings</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="notif-toast" id="notifToast">
+  <span class="icon">🔔</span>
+  <span id="notifText"></span>
+</div>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+// Telegram Mini App init (no-op if opened outside Telegram)
+if(window.Telegram && window.Telegram.WebApp){
+  try{
+    window.Telegram.WebApp.ready();
+    window.Telegram.WebApp.expand();
+  }catch(e){}
+}
+</script>
+<script>
+/* ============================================================
+   DATA LAYER  (in-memory + window.storage persistence)
+============================================================ */
+let DB = {
+  users: {
+    admin: { password: "admin123", role: "admin", balance: 0 }
+  },
+  tasks: [], // {id, username, taskText, status, amount, createdAt}
+  withdrawals: [], // {id, username, amount, status, createdAt}
+  rules: "1. සෑම ටාස්ක් එකක්ම හොඳින් කරන්න.\n2. ව්‍යාජ submissions වෙනුවෙන් ගිණුම suspend විය හැක.\n3. Withdraw කිරීමට minimum balance එකක් තිබිය යුතුය.\n4. ඇඩ්මින් ගත් තීරණ අවසානයි.",
+  appStatus: "online", // online / offline
+  adminChatStatus: "online", // online / offline
+  language: "si", // si / en
+  rememberedLogin: { username: "", password: "" }, // remembers last user/pass entered
+  telegram: {
+    botToken: "", // <-- put your Telegram Bot API token here
+    adminChatId: "" // <-- put the admin's Telegram chat ID here
+  },
+  currentUser: null
+};
+
+const STORAGE_KEY = "taskhub_db_v1";
+
+/* ============================================================
+   TRANSLATIONS
+============================================================ */
+const I18N = {
+  si: {
+    loginSub: "පිවිසීමට යූසර්නේම් සහ පාස්වර්ඩ් ඇතුළත් කරන්න",
+    usernamePh: "යූසර්නේම්",
+    passwordPh: "පාස්වර්ඩ්",
+    loginBtn: "පිවිසෙන්න",
+    registerLink: "ගිණුමක් සාදන්න (Register)",
+    adminHint: "ඇඩ්මින් පිවිසුම → යූසර්නේම්: <b>admin</b>",
+    backToLogin: "← පිවිසුමට යන්න",
+    registerTitle: "ගිණුමක් සාදන්න",
+    usernameLabel: "යූසර්නේම්",
+    passwordLabel: "පාස්වර්ඩ්",
+    usernamePh2: "යූසර්නේම් එකක් ඇතුළත් කරන්න",
+    passwordPh2: "පාස්වර්ඩ් එකක් ඇතුළත් කරන්න",
+    registerBtn: "ගිණුම සාදන්න",
+    logoutBtn: "ඉවත් වන්න",
+    tabProfile: "ගිණුම",
+    tabTasks: "ටාස්ක්",
+    tabApproved: "අනුමත",
+    tabRejected: "ප්‍රතික්ෂේපිත",
+    tabWithdraw: "ඉවත් කිරීම්",
+    tabRules: "නීති",
+    adminTabOverview: "දළ විශ්ලේෂණය",
+    adminTabUsers: "පරිශීලකයින්",
+    adminTabSettings: "සැකසුම්",
+    accountDetails: "ගිණුම් විස්තර",
+    usernameRow: "යූසර්නේම්",
+    balanceRow: "ශේෂය",
+    appStatusRow: "ඇප් තත්ත්වය",
+    adminChatRow: "ඇඩ්මින් චැට්",
+    online: "ඔන්ලයින්",
+    offline: "ඕෆ්ලයින්",
+    taskBtnLabel: "ටාස්ක්",
+    submitTaskTitle: "ටාස්ක් එකක් එවන්න",
+    submitTaskDesc: "ඔබේ බයර් වෙතින් ලැබුණු ටාස්ක් විස්තර ලියා එවන්න. ඇඩ්මින් එය review කරනු ඇත.",
+    taskTextPh: "ටාස්ක් විස්තර ලියන්න...",
+    taskAmountPh: "අපේක්ෂිත ගණන (රු.)",
+    submitTaskBtn: "ටාස්ක් එවන්න",
+    pendingTasksTitle: "පොරොත්තු ටාස්ක්",
+    noPendingTasks: "පොරොත්තු ටාස්ක් නැත.",
+    approvedTasksTitle: "අනුමත ටාස්ක්",
+    noApprovedTasks: "අනුමත ටාස්ක් නැත.",
+    rejectedTasksTitle: "ප්‍රතික්ෂේපිත ටාස්ක්",
+    noRejectedTasks: "ප්‍රතික්ෂේපිත ටාස්ක් නැත.",
+    withdrawRequestTitle: "ඉවත් කිරීමේ ඉල්ලීම",
+    currentBalanceLabel: "වර්තමාන ශේෂය",
+    withdrawAmountPh: "ගණන (රු.)",
+    paymentMethodLabel: "ගෙවීම් ක්‍රමය",
+    selectMethod: "ක්‍රමයක් තෝරන්න",
+    withdrawBtn: "ඉවත් කිරීමේ ඉල්ලීම යවන්න",
+    withdrawHistoryTitle: "ඉවත් කිරීම් ඉතිහාසය",
+    noWithdrawals: "ඉවත් කිරීමේ ඉල්ලීම් නැත.",
+    rulesTitle: "ඇප් නීති",
+    errFillUserPass: "යූසර්නේම් සහ පාස්වර්ඩ් ඇතුළත් කරන්න.",
+    errWrongLogin: "යූසර්නේම් හෝ පාස්වර්ඩ් වැරදියි.",
+    errAppOffline: "මිනි ඇප් එක දැනට ඕෆ්ලයින්. ඇඩ්මින් අමතන්න.",
+    errAdminUsername: "මෙම යූසර්නේම් එක භාවිතා කළ නොහැක.",
+    errUsernameTaken: "මෙම යූසර්නේම් එක දැනටමත් භාවිතයේ ඇත. වෙනත් එකක් දෙන්න.",
+    toastAccountCreated: "ගිණුම සාදන ලදී! පිවිසෙන්න.",
+    toastTaskMissing: "ටාස්ක් විස්තර ඇතුළත් කරන්න.",
+    toastVaadiAmount: "නිවැරදි ගණනක් ඇතුළත් කරන්න.",
+    toastTaskSubmitted: "ටාස්ක් එවන ලදී! ඇඩ්මින් review කරනු ඇත.",
+    toastSelectMethod: "ගෙවීම් ක්‍රමයක් තෝරන්න.",
+    toastOverBalance: "ශේෂයට වඩා ඉල්ලීමක් කළ නොහැක.",
+    toastWithdrawSent: "ඉවත් කිරීමේ ඉල්ලීම යවන ලදී!",
+    /* admin */
+    overviewTitle: "දළ විශ්ලේෂණය",
+    totalUsers: "මුළු පරිශීලකයින්",
+    pendingTasksLab: "පොරොත්තු ටාස්ක්",
+    approvedTasksLab: "අනුමත ටාස්ක්",
+    rejectedTasksLab: "ප්‍රතික්ෂේපිත ටාස්ක්",
+    pendingWithdrawalsLab: "පොරොත්තු ඉවත් කිරීම්",
+    appStatusLab: "ඇප් තත්ත්වය",
+    approveBtn: "අනුමත කරන්න",
+    rejectBtn: "ප්‍රතික්ෂේප කරන්න",
+    noPendingTasksAdmin: "පොරොත්තු ටාස්ක් නැත.",
+    allUsersTitle: "සියලුම පරිශීලකයින්",
+    noUsers: "පරිශීලකයින් නැත.",
+    balanceBtn: "ශේෂය",
+    passwordBtn: "පාස්වර්ඩ්",
+    deleteBtn: "ඉවත් කරන්න",
+    pendingWithdrawalsTitle: "පොරොත්තු ඉවත් කිරීම්",
+    noPendingWithdrawals: "පොරොත්තු ඉවත් කිරීම් නැත.",
+    historyTitle: "ඉතිහාසය",
+    noHistory: "ඉතිහාසය නැත.",
+    editRulesTitle: "නීති සංස්කරණය",
+    saveRulesBtn: "නීති සුරකින්න",
+    appSettingsTitle: "ඇප් සැකසුම්",
+    miniAppStatusTitle: "මිනි ඇප් තත්ත්වය",
+    miniAppOnlineDesc: "ඇප් එක පරිශීලකයින් සඳහා විවෘතයි",
+    miniAppOfflineDesc: "ඇප් එක පරිශීලකයින් සඳහා වසා ඇත",
+    adminChatStatusTitle: "ඇඩ්මින් චැට් තත්ත්වය",
+    adminChatOnlineDesc: "ඇඩ්මින් ඔන්ලයින් ලෙස පෙන්වයි",
+    adminChatOfflineDesc: "ඇඩ්මින් ඕෆ්ලයින් ලෙස පෙන්වයි",
+    adminAccountTitle: "ඇඩ්මින් ගිණුම",
+    newAdminPasswordLabel: "නව ඇඩ්මින් පාස්වර්ඩ්",
+    newPasswordPh: "නව පාස්වර්ඩ්",
+    changeAdminPasswordBtn: "ඇඩ්මින් පාස්වර්ඩ් වෙනස් කරන්න",
+    telegramSettingsTitle: "ටෙලිග්‍රෑම් බොට් සැකසුම්",
+    botTokenLabel: "බොට් ටෝකන්",
+    botTokenPh: "123456:ABC-DEF...",
+    adminChatIdLabel: "ඇඩ්මින් චැට් අයි.ඩී.",
+    adminChatIdPh: "චැට් අයි.ඩී. ඇතුළත් කරන්න",
+    saveTelegramBtn: "ටෙලිග්‍රෑම් සැකසුම් සුරකින්න",
+  },
+  en: {
+    loginSub: "Enter your username to login",
+    usernamePh: "Username",
+    passwordPh: "Password",
+    loginBtn: "Login",
+    registerLink: "Create an account (Register)",
+    adminHint: "Admin login → username: <b>admin</b>",
+    backToLogin: "← Back to Login",
+    registerTitle: "Create Account",
+    usernameLabel: "Username",
+    passwordLabel: "Password",
+    usernamePh2: "Enter a username",
+    passwordPh2: "Enter a password",
+    registerBtn: "Create Account",
+    logoutBtn: "Logout",
+    tabProfile: "Profile",
+    tabTasks: "Tasks",
+    tabApproved: "Approved",
+    tabRejected: "Rejected",
+    tabWithdraw: "Withdraw",
+    tabRules: "Rules",
+    adminTabOverview: "Overview",
+    adminTabUsers: "Users",
+    adminTabSettings: "Settings",
+    accountDetails: "Account Details",
+    usernameRow: "Username",
+    balanceRow: "Balance",
+    appStatusRow: "App Status",
+    adminChatRow: "Admin Chat",
+    online: "Online",
+    offline: "Offline",
+    taskBtnLabel: "Task",
+    submitTaskTitle: "Submit a Task",
+    submitTaskDesc: "Write the task details from your buyer and submit. The admin will review it.",
+    taskTextPh: "Write task details...",
+    taskAmountPh: "Expected amount (Rs)",
+    submitTaskBtn: "Submit Task",
+    pendingTasksTitle: "Pending Tasks",
+    noPendingTasks: "No pending tasks.",
+    approvedTasksTitle: "Approved Tasks",
+    noApprovedTasks: "No approved tasks.",
+    rejectedTasksTitle: "Rejected Tasks",
+    noRejectedTasks: "No rejected tasks.",
+    withdrawRequestTitle: "Withdraw Request",
+    currentBalanceLabel: "Current Balance",
+    withdrawAmountPh: "Amount (Rs)",
+    paymentMethodLabel: "Payment Method",
+    selectMethod: "Select a method",
+    withdrawBtn: "Send Withdraw Request",
+    withdrawHistoryTitle: "Withdrawal History",
+    noWithdrawals: "No withdrawal requests.",
+    rulesTitle: "App Rules",
+    errFillUserPass: "Enter your username and password.",
+    errWrongLogin: "Username/Password is wrong.",
+    errAppOffline: "Mini App is currently offline. Contact admin.",
+    errAdminUsername: "This username can't be used.",
+    errUsernameTaken: "This username is already taken. Choose another.",
+    toastAccountCreated: "Account created! Please login.",
+    toastTaskMissing: "Enter the task details.",
+    toastVaadiAmount: "Enter a valid amount.",
+    toastTaskSubmitted: "Task submitted! Admin will review it.",
+    toastSelectMethod: "Select a payment method.",
+    toastOverBalance: "Can't request more than your balance.",
+    toastWithdrawSent: "Withdraw request sent!",
+    /* admin */
+    overviewTitle: "Overview",
+    totalUsers: "Total Users",
+    pendingTasksLab: "Pending Tasks",
+    approvedTasksLab: "Approved Tasks",
+    rejectedTasksLab: "Rejected Tasks",
+    pendingWithdrawalsLab: "Pending Withdrawals",
+    appStatusLab: "App Status",
+    approveBtn: "Approve",
+    rejectBtn: "Reject",
+    noPendingTasksAdmin: "No pending tasks.",
+    allUsersTitle: "All Users",
+    noUsers: "No users.",
+    balanceBtn: "Balance",
+    passwordBtn: "Password",
+    deleteBtn: "Delete",
+    pendingWithdrawalsTitle: "Pending Withdrawals",
+    noPendingWithdrawals: "No pending withdrawals.",
+    historyTitle: "History",
+    noHistory: "No history.",
+    editRulesTitle: "Edit Rules",
+    saveRulesBtn: "Save Rules",
+    appSettingsTitle: "App Settings",
+    miniAppStatusTitle: "Mini App Status",
+    miniAppOnlineDesc: "The app is open for users",
+    miniAppOfflineDesc: "The app is closed for users",
+    adminChatStatusTitle: "Admin Chat Status",
+    adminChatOnlineDesc: "Shows admin as online",
+    adminChatOfflineDesc: "Shows admin as offline",
+    adminAccountTitle: "Admin Account",
+    newAdminPasswordLabel: "New Admin Password",
+    newPasswordPh: "New password",
+    changeAdminPasswordBtn: "Change Admin Password",
+    telegramSettingsTitle: "Telegram Bot Settings",
+    botTokenLabel: "Bot Token",
+    botTokenPh: "123456:ABC-DEF...",
+    adminChatIdLabel: "Admin Chat ID",
+    adminChatIdPh: "Enter chat ID",
+    saveTelegramBtn: "Save Telegram Settings",
+  }
+};
+
+function t(key){
+  return (I18N[DB.language] && I18N[DB.language][key]) || I18N.si[key] || key;
+}
+
+function applyTranslations(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const key = el.getAttribute('data-i18n');
+    el.innerHTML = t(key);
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{
+    const key = el.getAttribute('data-i18n-ph');
+    el.setAttribute('placeholder', t(key));
+  });
+  document.querySelectorAll('.langLabel2, #langLabel').forEach(el=>{
+    el.textContent = DB.language === 'si' ? 'EN' : 'SI';
+  });
+  document.documentElement.lang = DB.language;
+}
+
+async function toggleLanguage(){
+  DB.language = DB.language === 'si' ? 'en' : 'si';
+  await saveDB();
+  applyTranslations();
+  // re-render dynamic tab content
+  if(document.getElementById('screen-home').classList.contains('active')) renderUserTab();
+  if(document.getElementById('screen-admin').classList.contains('active')) renderAdminTab();
+}
+
+/* ============================================================
+   AUTO MESSAGE TEMPLATE (sent to user after login, forwarded to admin)
+============================================================ */
+const AUTO_TASK_MESSAGE_SI = `Gmail එක හදන්න කලින් මේ ටික කියවන්න.❗
+1.මම විස්තර දුන්නම විනාඩි 10ක් ඇතුලට Gmail එක හදල දෙන්න ඕන.
+2.ඔයාල Gmail එක හදද්දී මන් දුන්න Details Copy Paste කරලා හදන්න.
+3.Gender එක  Name එකට ගැළපෙන විදිහට දෙන්න.
+4.Gmail එක හදද්දී Phone Number දාන්න එපා.
+5.මම Gmail එක Check කරලා ඉවර වෙනකන් Offline යන්න එපා.
+6.හදල ඉවර වෙලා Done කියල Msg එකක් දාන්න.`;
+
+const PAYMENT_METHODS = ["Bank", "Reload", "EzCash"];
+
+/* ============================================================
+   TELEGRAM INTEGRATION
+   To make this work for real:
+   1. Create a bot via @BotFather on Telegram, get the Bot Token.
+   2. Message your bot once, then get your Chat ID (use @userinfobot
+      or the getUpdates API).
+   3. Enter both in Admin Panel > Settings > Telegram Bot Settings.
+   Once saved, messages below will be forwarded to the admin's
+   Telegram chat automatically.
+============================================================ */
+async function sendTelegramMessage(text){
+  const { botToken, adminChatId } = DB.telegram || {};
+  if(!botToken || !adminChatId){
+    console.log("Telegram not configured. Message not sent:", text);
+    return false;
+  }
+  try{
+    const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
+    await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: adminChatId, text: text })
+    });
+    return true;
+  }catch(e){
+    console.error("Telegram send failed", e);
+    return false;
+  }
+}
+
+// Called once right after a normal user logs in successfully.
+// Sends "Hello👋" notice to admin panel/Telegram about the user logging in,
+// AND sends the Gmail-creation instructions to the user.
+async function sendAutoTaskMessageOnLogin(username){
+  // Notify admin that this user has logged in / clicked in
+  await sendTelegramMessage(`👋 ${username} logged into TaskHub.`);
+
+  // Send the instructions message to this user's in-app notifications
+  pushNotification(username, AUTO_TASK_MESSAGE_SI);
+  await saveDB();
+}
+
+// Called when the user taps the "Task" button on their profile.
+// Sends "Hello👋" to the admin (Telegram + in-app log).
+async function sendHelloToAdmin(){
+  const u = DB.currentUser;
+  await sendTelegramMessage(`Hello👋 — message from user: ${u}`);
+  showToast(DB.language === 'si' ? "Admin ta msg ekak yawila!" : "Message sent to admin!", "📨");
+}
+
+
+async function loadDB(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY, true);
+    if(res && res.value){
+      const loaded = JSON.parse(res.value);
+      // merge with defaults to avoid missing keys on upgrade
+      DB = Object.assign({}, DB, loaded);
+      if(!DB.users.admin) DB.users.admin = { password:"admin123", role:"admin", balance:0 };
+    }
+  }catch(e){
+    console.log("No existing DB, using defaults");
+  }
+}
+
+async function saveDB(){
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify(DB), true);
+  }catch(e){
+    console.error("Save failed", e);
+  }
+}
+
+/* ============================================================
+   UTIL
+============================================================ */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+}
+
+function showToast(msg, icon){
+  const toast = document.getElementById('notifToast');
+  document.getElementById('notifText').textContent = msg;
+  toast.querySelector('.icon').textContent = icon || '🔔';
+  toast.classList.add('show');
+  setTimeout(()=>toast.classList.remove('show'), 3200);
+}
+
+function fmtMoney(n){
+  return "Rs " + Number(n||0).toLocaleString();
+}
+
+function fmtDate(ts){
+  const d = new Date(ts);
+  return d.toLocaleDateString() + " " + d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+}
+
+function applyOfflineBanner(){
+  const banner = document.getElementById('offlineBanner');
+  const cu = DB.currentUser;
+  if(DB.appStatus === "offline" && cu && DB.users[cu] && DB.users[cu].role !== "admin"){
+    banner.classList.add('show');
+  } else {
+    banner.classList.remove('show');
+  }
+}
+
+/* ============================================================
+   AUTH
+============================================================ */
+async function handleLogin(){
+  const u = document.getElementById('loginUsername').value.trim();
+  const p = document.getElementById('loginPassword').value;
+  const errEl = document.getElementById('loginError');
+  errEl.textContent = "";
+
+  if(!u || !p){
+    errEl.textContent = t('errFillUserPass');
+    return;
+  }
+
+  const user = DB.users[u];
+  if(!user || user.password !== p){
+    errEl.textContent = t('errWrongLogin');
+    return;
+  }
+
+  if(user.role !== "admin" && DB.appStatus === "offline"){
+    errEl.textContent = t('errAppOffline');
+    return;
+  }
+
+  // Remember last successful username/password (auto-fill next time)
+  DB.rememberedLogin = { username: u, password: p };
+
+  DB.currentUser = u;
+  await saveDB();
+  document.getElementById('loginUsername').value="";
+  document.getElementById('loginPassword').value="";
+
+  if(user.role === "admin"){
+    enterAdmin();
+  } else {
+    enterUserHome();
+    // Send the predefined auto-message to the admin panel after login
+    sendAutoTaskMessageOnLogin(u);
+  }
+}
+
+async function handleRegister(){
+  const u = document.getElementById('regUsername').value.trim();
+  const p = document.getElementById('regPassword').value;
+  const errEl = document.getElementById('regError');
+  errEl.textContent = "";
+
+  if(!u || !p){
+    errEl.textContent = t('errFillUserPass');
+    return;
+  }
+  if(u.toLowerCase() === "admin"){
+    errEl.textContent = t('errAdminUsername');
+    return;
+  }
+  if(DB.users[u]){
+    errEl.textContent = t('errUsernameTaken');
+    return;
+  }
+
+  DB.users[u] = {
+    password: p,
+    role: "user",
+    balance: 0,
+    notifications: []
+  };
+  await saveDB();
+  document.getElementById('regUsername').value="";
+  document.getElementById('regPassword').value="";
+  showToast(t('toastAccountCreated'), "✅");
+  showScreen('login');
+}
+
+function logout(){
+  DB.currentUser = null;
+  saveDB();
+  showScreen('login');
+}
+
+/* ============================================================
+   USER HOME
+============================================================ */
+let currentUserTab = "profile";
+
+function enterUserHome(){
+  const u = DB.currentUser;
+  const user = DB.users[u];
+  document.getElementById('homeUsername').textContent = u;
+  document.getElementById('homeBalance').textContent = fmtMoney(user.balance);
+  updateStatusPills();
+  applyOfflineBanner();
+  applyTranslations();
+  switchUserTab('profile');
+  showScreen('home');
+}
+
+function updateStatusPills(){
+  const appDot = document.getElementById('appStatusDot');
+  const appText = document.getElementById('appStatusText');
+  const chatDot = document.getElementById('adminChatStatusDot');
+  const chatText = document.getElementById('adminChatStatusText');
+  if(!appDot) return;
+
+  appDot.className = 'dot ' + (DB.appStatus === 'online' ? 'green' : 'red');
+  appText.textContent = DB.appStatus === 'online' ? t('online') : t('offline');
+
+  chatDot.className = 'dot ' + (DB.adminChatStatus === 'online' ? 'green' : 'red');
+  chatText.textContent = DB.adminChatStatus === 'online' ? t('online') : t('offline');
+}
+
+function switchUserTab(tab){
+  currentUserTab = tab;
+  document.querySelectorAll('#screen-home .tab').forEach(t=>{
+    t.classList.toggle('active', t.dataset.tab === tab);
+  });
+
+  if(tab === 'tasks'){
+    document.getElementById('taskNotifDot').style.display = 'none';
+    // mark seen
+    const user = DB.users[DB.currentUser];
+    if(user.hasNewTask) { user.hasNewTask = false; saveDB(); }
+  }
+
+  renderUserTab();
+}
+
+function renderUserTab(){
+  const u = DB.currentUser;
+  const user = DB.users[u];
+  const container = document.getElementById('home-tab-content');
+  document.getElementById('homeBalance').textContent = fmtMoney(user.balance);
+
+  if(currentUserTab === 'profile'){
+    const notifs = user.notifications || [];
+    container.innerHTML = `
+      <button class="task-cta" onclick="sendHelloToAdmin()">📨 ${t('taskBtnLabel')}</button>
+      <div class="card">
+        <div class="card-title">${t('accountDetails')}</div>
+        <div class="muted" style="margin-top:8px;">${t('usernameRow')}: <b style="color:var(--text)">${u}</b></div>
+        <div class="muted" style="margin-top:4px;">${t('balanceRow')}: <b style="color:var(--green)">${fmtMoney(user.balance)}</b></div>
+      </div>
+      ${notifs.length ? `
+      <div class="card">
+        <div class="card-title">${DB.language==='si' ? 'Notifications' : 'Notifications'}</div>
+        ${notifs.slice(0,5).map(n=>`
+          <div style="border-bottom:1px solid var(--border);padding:8px 0;font-size:13px;white-space:pre-wrap;">
+            ${escapeHTML(n.text)}
+            <div class="muted" style="font-size:11px;margin-top:4px;">${fmtDate(n.time)}</div>
+          </div>
+        `).join('')}
+      </div>` : ''}
+      <div class="card">
+        <div class="card-title">${t('submitTaskTitle')}</div>
+        <div class="muted" style="margin-bottom:10px;">${t('submitTaskDesc')}</div>
+        <textarea id="taskSubmitText" placeholder="${t('taskTextPh')}"></textarea>
+        <div class="field" style="margin-top:10px;">
+          <input type="number" id="taskAmount" placeholder="${t('taskAmountPh')}">
+        </div>
+        <button class="btn" onclick="submitTask()">${t('submitTaskBtn')}</button>
+      </div>
+    `;
+  }
+
+  if(currentUserTab === 'tasks'){
+    const myTasks = DB.tasks.filter(t=>t.username===u && t.status==='pending');
+    container.innerHTML = `<div class="section-title">${t('pendingTasksTitle')}</div>` +
+      (myTasks.length ? myTasks.map(taskItemHTML).join('') : `<div class="empty-state">${t('noPendingTasks')}</div>`);
+  }
+
+  if(currentUserTab === 'approved'){
+    const list = DB.tasks.filter(t=>t.username===u && t.status==='approved');
+    container.innerHTML = `<div class="section-title">${t('approvedTasksTitle')}</div>` +
+      (list.length ? list.map(taskItemHTML).join('') : `<div class="empty-state">${t('noApprovedTasks')}</div>`);
+  }
+
+  if(currentUserTab === 'rejected'){
+    const list = DB.tasks.filter(t=>t.username===u && t.status==='rejected');
+    container.innerHTML = `<div class="section-title">${t('rejectedTasksTitle')}</div>` +
+      (list.length ? list.map(taskItemHTML).join('') : `<div class="empty-state">${t('noRejectedTasks')}</div>`);
+  }
+
+  if(currentUserTab === 'withdraw'){
+    const myWithdrawals = DB.withdrawals.filter(w=>w.username===u);
+    container.innerHTML = `
+      <div class="card">
+        <div class="card-title">${t('withdrawRequestTitle')}</div>
+        <div class="muted" style="margin-bottom:10px;">${t('currentBalanceLabel')}: <b style="color:var(--green)">${fmtMoney(user.balance)}</b></div>
+        <div class="field">
+          <input type="number" id="withdrawAmount" placeholder="${t('withdrawAmountPh')}">
+        </div>
+        <div class="field">
+          <div class="field-label">${t('paymentMethodLabel')}</div>
+          <select id="withdrawMethod">
+            <option value="">${t('selectMethod')}</option>
+            ${PAYMENT_METHODS.map(m=>`<option value="${m}">${m}</option>`).join('')}
+          </select>
+        </div>
+        <button class="btn" onclick="requestWithdraw()">${t('withdrawBtn')}</button>
+      </div>
+      <div class="section-title">${t('withdrawHistoryTitle')}</div>
+      ${myWithdrawals.length ? myWithdrawals.map(withdrawItemHTML).join('') : `<div class="empty-state">${t('noWithdrawals')}</div>`}
+    `;
+  }
+
+  if(currentUserTab === 'rules'){
+    container.innerHTML = `
+      <div class="card">
+        <div class="card-title">${t('rulesTitle')}</div>
+        <div class="rules-text">${escapeHTML(DB.rules)}</div>
+      </div>
+    `;
+  }
+}
+
+function taskItemHTML(t){
+  const badgeClass = t.status === 'approved' ? 'approved' : t.status === 'rejected' ? 'rejected' : 'pending';
+  return `
+    <div class="task-item">
+      <div class="task-info">
+        <div class="task-name">${escapeHTML(t.taskText)}</div>
+        <div class="task-meta">${fmtMoney(t.amount)} • ${fmtDate(t.createdAt)}</div>
+      </div>
+      <span class="badge ${badgeClass}">${t.status}</span>
+    </div>
+  `;
+}
+
+function withdrawItemHTML(w){
+  const badgeClass = w.status === 'approved' ? 'approved' : w.status === 'rejected' ? 'rejected' : 'pending';
+  return `
+    <div class="task-item">
+      <div class="task-info">
+        <div class="task-name">${fmtMoney(w.amount)} - ${escapeHTML(w.method)}</div>
+        <div class="task-meta">${fmtDate(w.createdAt)}</div>
+      </div>
+      <span class="badge ${badgeClass}">${w.status}</span>
+    </div>
+  `;
+}
+
+function escapeHTML(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+async function submitTask(){
+  const text = document.getElementById('taskSubmitText').value.trim();
+  const amount = parseFloat(document.getElementById('taskAmount').value);
+
+  if(!text){
+    showToast(t('toastTaskMissing'), "⚠️");
+    return;
+  }
+  if(isNaN(amount) || amount <= 0){
+    showToast(t('toastVaadiAmount'), "⚠️");
+    return;
+  }
+
+  DB.tasks.push({
+    id: 'T' + Date.now(),
+    username: DB.currentUser,
+    taskText: text,
+    amount: amount,
+    status: 'pending',
+    createdAt: Date.now()
+  });
+
+  await saveDB();
+  showToast(t('toastTaskSubmitted'), "📨");
+  document.getElementById('taskSubmitText').value="";
+  document.getElementById('taskAmount').value="";
+  switchUserTab('tasks');
+}
+
+async function requestWithdraw(){
+  const u = DB.currentUser;
+  const user = DB.users[u];
+  const amount = parseFloat(document.getElementById('withdrawAmount').value);
+  const method = document.getElementById('withdrawMethod').value;
+
+  if(isNaN(amount) || amount <= 0){
+    showToast(t('toastVaadiAmount'), "⚠️");
+    return;
+  }
+  if(!method){
+    showToast(t('toastSelectMethod'), "⚠️");
+    return;
+  }
+  if(amount > user.balance){
+    showToast(t('toastOverBalance'), "⚠️");
+    return;
+  }
+
+  DB.withdrawals.push({
+    id: 'W' + Date.now(),
+    username: u,
+    amount: amount,
+    method: method,
+    status: 'pending',
+    createdAt: Date.now()
+  });
+
+  await saveDB();
+  showToast(t('toastWithdrawSent'), "💸");
+  document.getElementById('withdrawAmount').value="";
+  document.getElementById('withdrawMethod').value="";
+  renderUserTab();
+}
+
+/* ============================================================
+   ADMIN PANEL
+============================================================ */
+let currentAdminTab = "overview";
+
+function enterAdmin(){
+  switchAdminTab('overview');
+  showScreen('admin');
+}
+
+function switchAdminTab(tab){
+  currentAdminTab = tab;
+  document.querySelectorAll('#screen-admin .tab').forEach(t=>{
+    t.classList.toggle('active', t.dataset.tab === tab);
+  });
+  renderAdminTab();
+}
+
+function renderAdminTab(){
+  const container = document.getElementById('admin-tab-content');
+
+  if(currentAdminTab === 'overview'){
+    const totalUsers = Object.keys(DB.users).filter(u=>DB.users[u].role!=='admin').length;
+    const pendingTasks = DB.tasks.filter(t=>t.status==='pending').length;
+    const approvedTasks = DB.tasks.filter(t=>t.status==='approved').length;
+    const rejectedTasks = DB.tasks.filter(t=>t.status==='rejected').length;
+    const pendingWithdrawals = DB.withdrawals.filter(w=>w.status==='pending').length;
+
+    container.innerHTML = `
+      <div class="section-title">${t('overviewTitle')}</div>
+      <div class="admin-grid">
+        <div class="admin-stat"><div class="num">${totalUsers}</div><div class="lab">${t('totalUsers')}</div></div>
+        <div class="admin-stat"><div class="num">${pendingTasks}</div><div class="lab">${t('pendingTasksLab')}</div></div>
+        <div class="admin-stat"><div class="num" style="color:var(--green)">${approvedTasks}</div><div class="lab">${t('approvedTasksLab')}</div></div>
+        <div class="admin-stat"><div class="num" style="color:var(--red)">${rejectedTasks}</div><div class="lab">${t('rejectedTasksLab')}</div></div>
+        <div class="admin-stat"><div class="num">${pendingWithdrawals}</div><div class="lab">${t('pendingWithdrawalsLab')}</div></div>
+        <div class="admin-stat"><div class="num" style="color:${DB.appStatus==='online'?'var(--green)':'var(--red)'}">${DB.appStatus==='online'?'ON':'OFF'}</div><div class="lab">${t('appStatusLab')}</div></div>
+      </div>
+    `;
+  }
+
+  if(currentAdminTab === 'tasks'){
+    const pending = DB.tasks.filter(t=>t.status==='pending');
+    container.innerHTML = `<div class="section-title">${t('pendingTasksTitle')}</div>` +
+      (pending.length ? pending.map(tk=>`
+        <div class="card">
+          <div class="task-name">${escapeHTML(tk.taskText)}</div>
+          <div class="task-meta" style="margin:6px 0 12px;">By <b>${escapeHTML(tk.username)}</b> • ${fmtMoney(tk.amount)} • ${fmtDate(tk.createdAt)}</div>
+          <div class="row">
+            <button class="btn" style="background:var(--green);color:#06281a;" onclick="approveTask('${tk.id}')">${t('approveBtn')}</button>
+            <button class="btn danger" onclick="rejectTask('${tk.id}')">${t('rejectBtn')}</button>
+          </div>
+        </div>
+      `).join('') : `<div class="empty-state">${t('noPendingTasksAdmin')}</div>`);
+  }
+
+  if(currentAdminTab === 'users'){
+    const users = Object.keys(DB.users).filter(u=>DB.users[u].role!=='admin');
+    container.innerHTML = `<div class="section-title">${t('allUsersTitle')}</div>` +
+      (users.length ? users.map(u=>{
+        const user = DB.users[u];
+        return `
+          <div class="user-row">
+            <div>
+              <div style="font-weight:600;">${escapeHTML(u)}</div>
+              <div class="meta">${t('balanceRow')}: ${fmtMoney(user.balance)}</div>
+            </div>
+            <div class="row" style="flex:0 0 auto;gap:6px;">
+              <button class="btn small secondary" onclick="editBalancePrompt('${u}')">${t('balanceBtn')}</button>
+              <button class="btn small secondary" onclick="changePasswordPrompt('${u}')">${t('passwordBtn')}</button>
+              <button class="btn small danger" onclick="deleteUser('${u}')">${t('deleteBtn')}</button>
+            </div>
+          </div>
+        `;
+      }).join('') : `<div class="empty-state">${t('noUsers')}</div>`);
+  }
+
+  if(currentAdminTab === 'withdrawals'){
+    const pending = DB.withdrawals.filter(w=>w.status==='pending');
+    const history = DB.withdrawals.filter(w=>w.status!=='pending');
+    container.innerHTML = `<div class="section-title">${t('pendingWithdrawalsTitle')}</div>` +
+      (pending.length ? pending.map(w=>`
+        <div class="card">
+          <div class="task-name">${escapeHTML(w.username)} - ${fmtMoney(w.amount)}</div>
+          <div class="task-meta" style="margin:6px 0 12px;">${escapeHTML(w.method)} • ${fmtDate(w.createdAt)}</div>
+          <div class="row">
+            <button class="btn" style="background:var(--green);color:#06281a;" onclick="approveWithdraw('${w.id}')">${t('approveBtn')}</button>
+            <button class="btn danger" onclick="rejectWithdraw('${w.id}')">${t('rejectBtn')}</button>
+          </div>
+        </div>
+      `).join('') : `<div class="empty-state">${t('noPendingWithdrawals')}</div>`) +
+      `<div class="section-title" style="margin-top:18px;">${t('historyTitle')}</div>` +
+      (history.length ? history.map(w=>`
+        <div class="task-item">
+          <div class="task-info">
+            <div class="task-name">${escapeHTML(w.username)} - ${fmtMoney(w.amount)}</div>
+            <div class="task-meta">${escapeHTML(w.method)} • ${fmtDate(w.createdAt)}</div>
+          </div>
+          <span class="badge ${w.status==='approved'?'approved':'rejected'}">${w.status}</span>
+        </div>
+      `).join('') : `<div class="empty-state">${t('noHistory')}</div>`);
+  }
+
+  if(currentAdminTab === 'rules'){
+    container.innerHTML = `
+      <div class="card">
+        <div class="card-title">${t('editRulesTitle')}</div>
+        <div class="field" style="margin-top:10px;">
+          <textarea id="rulesEdit" style="min-height:180px;">${escapeHTML(DB.rules)}</textarea>
+        </div>
+        <button class="btn" onclick="saveRules()">${t('saveRulesBtn')}</button>
+      </div>
+    `;
+  }
+
+  if(currentAdminTab === 'settings'){
+    const tg = DB.telegram || {};
+    container.innerHTML = `
+      <div class="section-title">${t('appSettingsTitle')}</div>
+      <div class="switch-row">
+        <div>
+          <div style="font-weight:600;">${t('miniAppStatusTitle')}</div>
+          <div class="meta">${DB.appStatus==='online' ? t('miniAppOnlineDesc') : t('miniAppOfflineDesc')}</div>
+        </div>
+        <div class="switch ${DB.appStatus==='online'?'on':''}" onclick="toggleAppStatus()"></div>
+      </div>
+      <div class="switch-row">
+        <div>
+          <div style="font-weight:600;">${t('adminChatStatusTitle')}</div>
+          <div class="meta">${DB.adminChatStatus==='online' ? t('adminChatOnlineDesc') : t('adminChatOfflineDesc')}</div>
+        </div>
+        <div class="switch ${DB.adminChatStatus==='online'?'on':''}" onclick="toggleAdminChatStatus()"></div>
+      </div>
+
+      <div class="section-title" style="margin-top:18px;">${t('adminAccountTitle')}</div>
+      <div class="card">
+        <div class="field">
+          <div class="field-label">${t('newAdminPasswordLabel')}</div>
+          <input type="password" id="adminNewPassword" placeholder="${t('newPasswordPh')}">
+        </div>
+        <button class="btn" onclick="changeAdminPassword()">${t('changeAdminPasswordBtn')}</button>
+      </div>
+
+      <div class="section-title" style="margin-top:18px;">${t('telegramSettingsTitle')}</div>
+      <div class="card">
+        <div class="field">
+          <div class="field-label">${t('botTokenLabel')}</div>
+          <input type="text" id="tgBotToken" placeholder="${t('botTokenPh')}" value="${escapeHTML(tg.botToken||'')}">
+        </div>
+        <div class="field">
+          <div class="field-label">${t('adminChatIdLabel')}</div>
+          <input type="text" id="tgChatId" placeholder="${t('adminChatIdPh')}" value="${escapeHTML(tg.adminChatId||'')}">
+        </div>
+        <button class="btn" onclick="saveTelegramSettings()">${t('saveTelegramBtn')}</button>
+      </div>
+    `;
+  }
+}
+
+async function saveTelegramSettings(){
+  const botToken = document.getElementById('tgBotToken').value.trim();
+  const adminChatId = document.getElementById('tgChatId').value.trim();
+  DB.telegram = { botToken, adminChatId };
+  await saveDB();
+  showToast(DB.language === 'si' ? "Telegram settings save una." : "Telegram settings saved.", "✅");
+}
+
+/* ----- Task Actions ----- */
+async function approveTask(id){
+  const t = DB.tasks.find(x=>x.id===id);
+  if(!t) return;
+  t.status = 'approved';
+  const user = DB.users[t.username];
+  if(user){
+    user.balance = (user.balance||0) + t.amount;
+    user.hasNewTask = true;
+    pushNotification(t.username, `Oyage task eka approve kalaa! +${fmtMoney(t.amount)} balance ekata add una.`);
+  }
+  await saveDB();
+  renderAdminTab();
+  showToast("Task approved!", "✅");
+}
+
+async function rejectTask(id){
+  const t = DB.tasks.find(x=>x.id===id);
+  if(!t) return;
+  t.status = 'rejected';
+  const user = DB.users[t.username];
+  if(user){
+    user.hasNewTask = true;
+    pushNotification(t.username, `Oyage task eka reject kalaa. Reason eka admin balaganna.`);
+  }
+  await saveDB();
+  renderAdminTab();
+  showToast("Task rejected.", "❌");
+}
+
+function pushNotification(username, text){
+  const user = DB.users[username];
+  if(!user) return;
+  if(!user.notifications) user.notifications = [];
+  user.notifications.unshift({text, time: Date.now()});
+}
+
+/* ----- Withdraw Actions ----- */
+async function approveWithdraw(id){
+  const w = DB.withdrawals.find(x=>x.id===id);
+  if(!w) return;
+  const user = DB.users[w.username];
+  if(user.balance < w.amount){
+    showToast("User balance ekata wadi amount ekak.", "⚠️");
+    return;
+  }
+  w.status = 'approved';
+  user.balance -= w.amount;
+  pushNotification(w.username, `Withdraw request eka approve kalaa: ${fmtMoney(w.amount)}`);
+  await saveDB();
+  renderAdminTab();
+  showToast("Withdraw approved!", "✅");
+}
+
+async function rejectWithdraw(id){
+  const w = DB.withdrawals.find(x=>x.id===id);
+  if(!w) return;
+  w.status = 'rejected';
+  pushNotification(w.username, `Withdraw request eka reject kalaa.`);
+  await saveDB();
+  renderAdminTab();
+  showToast("Withdraw rejected.", "❌");
+}
+
+/* ----- User Management ----- */
+function editBalancePrompt(username){
+  const user = DB.users[username];
+  const val = prompt(`${username} ge new balance ekak danna:`, user.balance);
+  if(val === null) return;
+  const num = parseFloat(val);
+  if(isNaN(num) || num < 0){
+    showToast("Vaadi number ekak danna.", "⚠️");
+    return;
+  }
+  user.balance = num;
+  saveDB();
+  renderAdminTab();
+  showToast("Balance update una.", "💰");
+}
+
+function changePasswordPrompt(username){
+  const val = prompt(`${username} ge new password ekak danna:`);
+  if(val === null || !val.trim()) return;
+  DB.users[username].password = val.trim();
+  saveDB();
+  showToast("Password update una.", "🔑");
+}
+
+function deleteUser(username){
+  if(!confirm(`${username} delete karanna ona kiyala confident da?`)) return;
+  delete DB.users[username];
+  // remove their tasks/withdrawals optionally keep for record - here keep
+  saveDB();
+  renderAdminTab();
+  showToast("User delete kalaa.", "🗑️");
+}
+
+/* ----- Settings ----- */
+async function toggleAppStatus(){
+  DB.appStatus = DB.appStatus === 'online' ? 'offline' : 'online';
+  await saveDB();
+  renderAdminTab();
+  showToast(`App ${DB.appStatus === 'online' ? 'ON' : 'OFF'} kalaa.`, DB.appStatus==='online'?'🟢':'🔴');
+}
+
+async function toggleAdminChatStatus(){
+  DB.adminChatStatus = DB.adminChatStatus === 'online' ? 'offline' : 'online';
+  await saveDB();
+  renderAdminTab();
+  showToast(`Admin chat ${DB.adminChatStatus === 'online' ? 'ON' : 'OFF'} kalaa.`, DB.adminChatStatus==='online'?'🟢':'🔴');
+}
+
+async function changeAdminPassword(){
+  const val = document.getElementById('adminNewPassword').value.trim();
+  if(!val){
+    showToast("Password ekak danna.", "⚠️");
+    return;
+  }
+  DB.users.admin.password = val;
+  await saveDB();
+  document.getElementById('adminNewPassword').value="";
+  showToast("Admin password update una.", "🔑");
+}
+
+async function saveRules(){
+  const val = document.getElementById('rulesEdit').value;
+  DB.rules = val;
+  await saveDB();
+  showToast("Rules update una.", "📜");
+}
+
+/* ============================================================
+   INIT
+============================================================ */
+(async function init(){
+  await loadDB();
+  applyTranslations();
+
+  // Prefill remembered login (so once entered, username+password stays every time)
+  if(DB.rememberedLogin && DB.rememberedLogin.username){
+    const lu = document.getElementById('loginUsername');
+    const lp = document.getElementById('loginPassword');
+    if(lu) lu.value = DB.rememberedLogin.username;
+    if(lp) lp.value = DB.rememberedLogin.password;
+  }
+
+  if(DB.currentUser && DB.users[DB.currentUser]){
+    const user = DB.users[DB.currentUser];
+    if(user.role === 'admin'){
+      enterAdmin();
+    } else {
+      enterUserHome();
+    }
+  } else {
+    showScreen('login');
+  }
+})();
+</script>
+</body>
+</html>
